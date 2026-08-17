@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>创作空间 · 管理后台</title>
+<style>
+  :root{
+    --primary:#14b8a6;
+    --primary-dark:#0d9488;
+    --primary-light:#e6fbf8;
+    --accent:#0891b2;
+    --bg:#f4f6f7;
+    --panel:#ffffff;
+    --text:#1f2a2e;
+    --text-2:#6b7680;
+    --text-3:#9aa3ab;
+    --border:#e8ecee;
+    --radius:10px;
+    --sidebar-w:232px;
+    --header-h:60px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{text-decoration:none;color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+
+  /* ---------- Header ---------- */
+  #header{
+    position:fixed;top:0;left:0;right:0;height:var(--header-h);
+    background:#fff;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;padding:0 20px;z-index:100;
+    gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:8px;cursor:default;flex-shrink:0;}
+  .brand-mark{
+    width:30px;height:30px;border-radius:8px;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;flex-shrink:0;
+  }
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:.2px;white-space:nowrap;}
+  .workspace-pill{
+    display:flex;align-items:center;gap:6px;background:var(--bg);
+    border:1px solid var(--border);border-radius:20px;padding:5px 12px;
+    font-size:12.5px;color:var(--text-2);white-space:nowrap;
+  }
+  .header-spacer{flex:1;}
+  .edit-toggle{
+    display:flex;align-items:center;gap:6px;
+    border:1px solid var(--border);background:#fff;border-radius:20px;
+    padding:6px 14px;font-size:12.5px;color:var(--text-2);transition:.15s;
+  }
+  .edit-toggle.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .icon-btn{
+    width:34px;height:34px;border-radius:50%;border:none;background:transparent;
+    display:flex;align-items:center;justify-content:center;color:var(--text-2);
+  }
+  .icon-btn:hover{background:var(--bg);}
+  .user-chip{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border-radius:20px;}
+  .user-chip:hover{background:var(--bg);}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0;overflow:hidden;}
+  .avatar img{width:100%;height:100%;object-fit:cover;}
+  .user-name{font-size:13px;font-weight:500;white-space:nowrap;}
+
+  /* ---------- Sidebar ---------- */
+  #sidebar{
+    position:fixed;top:var(--header-h);left:0;bottom:0;width:var(--sidebar-w);
+    background:#fff;border-right:1px solid var(--border);
+    padding:18px 12px;overflow-y:auto;z-index:90;
+  }
+  .publish-btn{
+    width:100%;background:var(--primary);color:#fff;border:none;border-radius:8px;
+    padding:11px 0;font-size:14px;font-weight:600;margin-bottom:18px;
+  }
+  .publish-btn:hover{background:var(--primary-dark);}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:8px;
+    font-size:13.5px;color:var(--text);margin-bottom:2px;
+  }
+  .nav-item:hover{background:var(--bg);}
+  .nav-item.active{background:var(--primary-light);color:var(--primary-dark);font-weight:600;}
+  .nav-item svg{flex-shrink:0;}
+  .nav-group-label{
+    display:flex;align-items:center;gap:10px;padding:10px 10px;font-size:13.5px;
+    color:var(--text);cursor:pointer;border-radius:8px;
+  }
+  .nav-group-label:hover{background:var(--bg);}
+  .nav-group-label .chev{margin-left:auto;transition:transform .15s;color:var(--text-3);}
+  .nav-group.open .chev{transform:rotate(180deg);}
+  .nav-sub{max-height:0;overflow:hidden;transition:max-height .18s ease;}
+  .nav-group.open .nav-sub{max-height:200px;}
+  .nav-sub .nav-item{padding-left:38px;font-size:13px;}
+  .nav-divider{height:1px;background:var(--border);margin:10px 4px;}
+
+  /* ---------- Layout ---------- */
+  #main{
+    margin-left:var(--sidebar-w);margin-top:var(--header-h);
+    padding:24px;min-height:calc(100vh - var(--header-h));
+  }
+  .page{display:none;}
+  .page.active{display:block;animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .panel{background:var(--panel);border-radius:var(--radius);padding:20px 24px;margin-bottom:16px;border:1px solid var(--border);}
+  .panel-title{font-size:16px;font-weight:700;margin:0 0 4px 0;}
+  .panel-sub{font-size:12.5px;color:var(--text-3);margin-bottom:14px;}
+
+  /* Home banner */
+  .banner{
+    background:linear-gradient(120deg,#e6fbf8 0%,#eef7ff 100%);
+    border-radius:var(--radius);padding:22px 26px;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;
+  }
+  .banner-left{display:flex;align-items:center;gap:16px;}
+  .banner-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;overflow:hidden;}
+  .banner-avatar img{width:100%;height:100%;object-fit:cover;}
+  .banner-title{font-size:17px;font-weight:700;}
+  .banner-desc{font-size:12.5px;color:var(--text-2);margin-top:3px;}
+  .banner-btn{background:var(--primary);color:#fff;border:none;border-radius:20px;padding:9px 18px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .banner-btn:hover{background:var(--primary-dark);}
+
+  .home-grid{display:flex;gap:16px;align-items:flex-start;}
+  .home-main{flex:1;min-width:0;}
+  .home-side{width:300px;flex-shrink:0;}
+
+  .case-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;}
+  .case-card{position:relative;}
+  .case-poster{
+    width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;position:relative;
+    background-size:cover;background-position:center;
+    display:flex;align-items:flex-end;
+  }
+  .case-poster img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;}
+  .case-title{margin-top:8px;font-size:12.5px;color:var(--text);line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+  .notice-empty{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 0;}
+
+  /* Editable */
+  .editable{position:relative;}
+  body.edit-on .editable{outline:1.5px dashed transparent;border-radius:6px;transition:outline-color .12s;}
+  body.edit-on .editable:hover{outline-color:var(--primary);}
+  .edit-pin{
+    display:none;position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;
+    background:var(--primary);color:#fff;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:5;border:2px solid #fff;
+  }
+  body.edit-on .editable:hover .edit-pin{display:flex;}
+  .edit-pin svg{width:11px;height:11px;}
+
+  /* Tabs / filters */
+  .tab-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .tab-pill{padding:7px 16px;border-radius:16px;background:var(--bg);color:var(--text-2);font-size:13px;border:1px solid transparent;}
+  .tab-pill.active{background:var(--primary-light);color:var(--primary-dark);font-weight:600;}
+  .subtab-row{display:flex;gap:20px;margin-bottom:16px;border-bottom:1px solid var(--border);}
+  .subtab{padding:9px 2px;font-size:13.5px;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .subtab.active{color:var(--text);font-weight:600;border-bottom-color:var(--primary);}
+  .toolbar-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .search-input{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;width:220px;color:var(--text);}
+  .select-fake{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px;background:#fff;}
+
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 0;color:var(--text-3);font-size:13px;}
+  .empty-illustration{width:120px;height:90px;margin-bottom:12px;opacity:.85;}
+
+  /* stat cards */
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px;}
+  .stat-card{background:var(--bg);border-radius:8px;padding:16px 18px;}
+  .stat-label{font-size:12.5px;color:var(--text-2);display:flex;align-items:center;gap:6px;}
+  .stat-label .bar{width:3px;height:12px;background:var(--primary);border-radius:2px;}
+  .stat-value{font-size:22px;font-weight:700;margin-top:10px;color:var(--text-3);}
+  .stat-value.filled{color:var(--text);}
+
+  .chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .chart-legend{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);}
+  .legend-dot{width:10px;height:10px;border-radius:2px;background:var(--primary);}
+  .chart-actions{display:flex;gap:8px;align-items:center;}
+  .chip-btn{border:1px solid var(--border);background:#fff;border-radius:6px;padding:6px 12px;font-size:12.5px;color:var(--text-2);}
+  .chip-btn.active{color:var(--primary-dark);border-color:var(--primary);background:var(--primary-light);}
+  .dl-btn{background:var(--primary);color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{text-align:left;color:var(--text-2);font-weight:500;padding:10px 6px;border-bottom:1px solid var(--border);font-size:12.5px;}
+  tbody td{padding:14px 6px;border-bottom:1px solid var(--border);}
+
+  .settle-cards{display:flex;gap:0;margin-bottom:26px;}
+  .settle-card{flex:1;padding:6px 24px;}
+  .settle-card:first-child{border-right:1px solid var(--border);}
+  .settle-label{font-size:12.5px;color:var(--text-2);}
+  .settle-value{font-size:26px;font-weight:700;margin-top:10px;}
+  .withdraw-btn{background:var(--bg);color:var(--text-3);border:none;border-radius:20px;padding:10px 24px;font-size:13px;font-weight:600;}
+  .withdraw-btn.enabled{background:var(--primary);color:#fff;}
+
+  .verify-card{display:flex;align-items:center;gap:14px;background:var(--bg);border-radius:10px;padding:18px 20px;max-width:600px;}
+  .verify-ic{width:42px;height:42px;border-radius:10px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .verify-body{flex:1;}
+  .verify-tt{font-size:14.5px;font-weight:600;}
+  .verify-sub{font-size:12.5px;color:var(--text-3);margin-top:2px;}
+  .verify-status{color:var(--primary-dark);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:4px;}
+
+  .info-row{display:flex;padding:16px 0;border-bottom:1px solid var(--border);align-items:center;}
+  .info-row:last-child{border-bottom:none;}
+  .info-label{width:110px;color:var(--text-2);font-size:13px;flex-shrink:0;}
+  .info-value{font-size:13.5px;}
+  .section-bar{border-left:3px solid var(--primary);padding-left:8px;font-weight:700;font-size:14.5px;margin:22px 0 8px 0;}
+  .section-bar:first-child{margin-top:0;}
+  .change-btn{margin-left:auto;color:var(--primary-dark);font-size:12.5px;font-weight:600;background:var(--primary-light);border:none;padding:6px 14px;border-radius:16px;}
+
+  .pay-methods{display:flex;gap:16px;}
+  .pay-card{flex:1;max-width:280px;display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:16px 18px;}
+  .pay-name{font-weight:600;font-size:14px;flex:1;}
+  .bind-btn{background:var(--primary-light);color:var(--primary-dark);border:none;border-radius:16px;padding:7px 16px;font-size:12.5px;font-weight:600;}
+
+  .cat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:18px;}
+  .cat-card{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:1/1;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;}
+  .cat-card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 55%);}
+  .cat-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .cat-body{position:relative;z-index:1;padding:12px;display:flex;align-items:center;justify-content:space-between;}
+  .cat-name{color:#fff;font-weight:700;font-size:13.5px;}
+  .cat-tag{background:rgba(255,255,255,.92);color:var(--primary-dark);font-size:11px;font-weight:600;padding:4px 9px;border-radius:12px;white-space:nowrap;}
+  .cat-badge{position:absolute;top:8px;right:8px;background:#ff6b3d;color:#fff;font-size:10px;padding:2px 7px;border-radius:8px;z-index:2;font-weight:700;}
+
+  .testi-panel{background:#171d1e;border-radius:var(--radius);padding:40px;display:flex;align-items:center;gap:36px;color:#fff;}
+  .testi-title{color:#fff;font-size:19px;font-weight:700;margin-bottom:22px;}
+  .testi-text{font-size:19px;line-height:1.6;max-width:600px;}
+  .testi-name{margin-top:22px;font-weight:700;}
+  .testi-role{color:#9aa3ab;font-size:12.5px;margin-top:2px;}
+  .testi-photo{width:170px;height:170px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px;font-weight:700;overflow:hidden;}
+  .testi-photo img{width:100%;height:100%;object-fit:cover;}
+
+  /* Modal */
+  #modal-overlay{position:fixed;inset:0;background:rgba(15,20,20,.45);display:none;align-items:center;justify-content:center;z-index:1000;}
+  #modal-overlay.show{display:flex;}
+  .modal-box{background:#fff;border-radius:12px;padding:22px;width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+  .modal-title{font-weight:700;font-size:15px;margin-bottom:14px;}
+  .modal-box input[type=text], .modal-box textarea{
+    width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13.5px;
+    font-family:inherit;margin-bottom:12px;resize:vertical;
+  }
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px;}
+  .modal-btn{border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;}
+  .modal-btn.cancel{background:var(--bg);color:var(--text-2);}
+  .modal-btn.save{background:var(--primary);color:#fff;}
+  .img-drop{border:1.5px dashed var(--border);border-radius:10px;padding:18px;text-align:center;color:var(--text-3);font-size:12.5px;cursor:pointer;margin-bottom:12px;}
+  .img-drop:hover{border-color:var(--primary);color:var(--primary-dark);}
+  .img-preview{width:100%;max-height:160px;object-fit:contain;border-radius:8px;margin-bottom:10px;display:none;}
+
+  #toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2a2e;color:#fff;padding:11px 20px;border-radius:24px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:2000;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:#d8dde0;border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<div id="header">
+  <div class="brand editable" data-edit="brand">
+    <div class="brand-mark" id="brand-mark">创</div>
+    <div class="brand-name" id="brand-name">创作空间</div>
+    <span class="edit-pin" title="编辑品牌"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+  </div>
+  <div class="workspace-pill">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span>内容创作空间</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+  </div>
+  <div class="header-spacer"></div>
+  <button class="edit-toggle" id="edit-toggle" onclick="toggleEditMode()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <span id="edit-toggle-label">编辑模式</span>
+  </button>
+  <button class="icon-btn" title="通知">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+  </button>
+  <div class="user-chip editable" data-edit="profile">
+    <div class="avatar" id="user-avatar">创</div>
+    <span class="user-name" id="user-nickname">创作者99</span>
+    <span class="edit-pin" title="编辑资料"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+  </div>
+</div>
+
+<!-- ===================== SIDEBAR ===================== -->
+<div id="sidebar">
+  <button class="publish-btn" onclick="showToast('演示环境：这里会跳转到发布作品页面')">发布作品</button>
+
+  <a class="nav-item active" data-page="home" onclick="goPage('home')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    首页
+  </a>
+  <a class="nav-item" data-page="content" onclick="goPage('content')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+    内容管理
+  </a>
+
+  <div class="nav-group open" id="group-data">
+    <div class="nav-group-label" onclick="toggleGroup('group-data')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 13v5M12 8v10M17 5v13"/></svg>
+      数据管理
+      <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="nav-sub">
+      <a class="nav-item" data-page="data-account" onclick="goPage('data-account')">账号数据</a>
+      <a class="nav-item" data-page="data-album" onclick="goPage('data-album')">专辑数据</a>
+    </div>
+  </div>
+
+  <div class="nav-group open" id="group-revenue">
+    <div class="nav-group-label" onclick="toggleGroup('group-revenue')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 1.3-2.5 3-2.5s3 1.1 3 2.5S13.7 12 12 12s-3 1.1-3 2.5S10.3 17 12 17s3-1.1 3-2.5"/></svg>
+      收益管理
+      <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="nav-sub">
+      <a class="nav-item" data-page="revenue" onclick="goPage('revenue')">收益数据</a>
+      <a class="nav-item" data-page="settlement" onclick="goPage('settlement')">结算管理</a>
+    </div>
+  </div>
+
+  <div class="nav-group open" id="group-account">
+    <div class="nav-group-label" onclick="toggleGroup('group-account')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      账号管理
+      <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="nav-sub">
+      <a class="nav-item" data-page="verify" onclick="goPage('verify')">官方认证</a>
+      <a class="nav-item" data-page="settings" onclick="goPage('settings')">账号设置</a>
+    </div>
+  </div>
+
+  <div class="nav-divider"></div>
+  <a class="nav-item" data-page="more" onclick="goPage('more')">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+    更多合作
+  </a>
+</div>
+
+<!-- ===================== MAIN ===================== -->
+<div id="main">
+
+  <!-- ---------- HOME ---------- -->
+  <div class="page active" id="page-home">
+    <div class="banner">
+      <div class="banner-left">
+        <div class="banner-avatar editable" data-edit="profile" id="banner-avatar">创
+          <span class="edit-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+        </div>
+        <div class="editable" data-edit="banner">
+          <div class="banner-title" id="banner-title">欢迎来到创作空间</div>
+          <div class="banner-desc" id="banner-desc">管理你的内容、数据与收益</div>
+          <span class="edit-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+        </div>
+      </div>
+      <button class="banner-btn" onclick="goPage('content')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        去发布
+      </button>
+    </div>
+
+    <div class="home-grid">
+      <div class="home-main">
+        <div class="panel">
+          <div class="panel-title">优秀案例</div>
+          <div class="panel-sub">开启编辑模式后，可替换封面图片和标题</div>
+          <div class="case-grid" id="case-grid"></div>
+        </div>
+      </div>
+      <div class="home-side">
+        <div class="panel">
+          <div class="toolbar-row" style="margin-bottom:6px;">
+            <div class="panel-title" style="margin:0;">公告</div>
+            <span style="font-size:12px;color:var(--text-3);">更多 &gt;</span>
+          </div>
+          <div class="notice-empty">暂无公告</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- CONTENT MANAGEMENT ---------- -->
+  <div class="page" id="page-content">
+    <div class="panel">
+      <div class="toolbar-row">
+        <div class="tab-row" style="margin:0;">
+          <span class="tab-pill active">全部</span>
+          <span class="tab-pill">草稿</span>
+          <span class="tab-pill">待上架</span>
+          <span class="tab-pill">已上架</span>
+          <span class="tab-pill">已下架</span>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <input class="search-input" placeholder="输入专辑名">
+          <div class="select-fake">最新创建时间 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+        </div>
+      </div>
+      <div class="tab-row">
+        <span class="tab-pill active" style="background:transparent;padding-left:2px;">全部</span>
+        <span class="tab-pill" style="background:transparent;">审核中</span>
+        <span class="tab-pill" style="background:transparent;">未通过</span>
+      </div>
+      <div class="empty-state">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无数据，发布第一部作品试试</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- DATA: ACCOUNT ---------- -->
+  <div class="page" id="page-data-account">
+    <div class="panel">
+      <div class="panel-title" style="display:flex;align-items:center;gap:6px;">数据趋势
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 17v-5M12 8h.01"/></svg>
+      </div>
+      <div class="stat-grid" style="margin-top:16px;">
+        <div class="stat-card"><div class="stat-label"><span class="bar"></span>专辑发布量</div><div class="stat-value">累计发布专辑数<br><span style="font-size:22px;">-</span></div></div>
+        <div class="stat-card"><div class="stat-label"><span class="bar"></span>播放量</div><div class="stat-value">累计总播放量<br><span style="font-size:22px;">-</span></div></div>
+        <div class="stat-card"><div class="stat-label"><span class="bar"></span>收藏量</div><div class="stat-value">累计总收藏量<br><span style="font-size:22px;">-</span></div></div>
+      </div>
+      <div class="chart-head">
+        <div class="chart-legend"><span class="legend-dot"></span>专辑发布量</div>
+        <div class="chart-actions">
+          <button class="chip-btn active">累计</button>
+          <button class="chip-btn">近30天</button>
+          <button class="dl-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>下载数据</button>
+        </div>
+      </div>
+      <div class="empty-state" style="padding:50px 0;">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无数据</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="toolbar-row">
+        <div>
+          <div class="panel-title" style="margin:0;">专辑数据明细</div>
+          <div class="panel-sub" style="margin:2px 0 0 0;">此处展示近30天播放量最高的3个专辑</div>
+        </div>
+        <span style="font-size:12.5px;color:var(--primary-dark);font-weight:600;">查看全部专辑</span>
+      </div>
+      <div class="empty-state" style="padding:40px 0;">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无数据</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- DATA: ALBUM ---------- -->
+  <div class="page" id="page-data-album">
+    <div class="panel" style="min-height:520px;display:flex;align-items:center;justify-content:center;">
+      <div class="empty-state">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无可分析的专辑</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- REVENUE ---------- -->
+  <div class="page" id="page-revenue">
+    <div class="panel">
+      <div class="panel-title">收益明细</div>
+      <div class="toolbar-row" style="margin-top:10px;">
+        <div style="display:flex;gap:10px;">
+          <div class="select-fake">全部收益 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+          <button class="chip-btn active">近一月</button>
+          <button class="chip-btn">近半年</button>
+        </div>
+        <button class="dl-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>下载数据</button>
+      </div>
+      <table><thead><tr><th>时间</th><th>收益项目</th><th style="text-align:right;">总金额</th></tr></thead></table>
+      <div class="empty-state" style="padding:50px 0;">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无数据</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">专辑明细</div>
+      <div class="toolbar-row" style="margin-top:10px;">
+        <div style="display:flex;gap:10px;">
+          <div class="select-fake">全部专辑 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="select-fake">全部收益 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+        </div>
+        <button class="dl-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>下载数据</button>
+      </div>
+      <div class="empty-state" style="padding:40px 0;">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无数据</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- SETTLEMENT ---------- -->
+  <div class="page" id="page-settlement">
+    <div class="panel">
+      <div class="toolbar-row"><div class="panel-title" style="margin:0;">结算概览</div><span style="font-size:12.5px;color:var(--text-2);">结算说明</span></div>
+      <div class="settle-cards">
+        <div class="settle-card"><div class="settle-label">累计收益</div><div class="settle-value">¥0</div></div>
+        <div class="settle-card"><div class="settle-label">待提现收益</div><div class="settle-value">¥0</div></div>
+        <div class="settle-card" style="display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;border:none;"><button class="withdraw-btn">立即提现</button></div>
+      </div>
+      <div class="panel-title" style="font-size:14.5px;">提现账单</div>
+      <div class="toolbar-row" style="margin-top:10px;">
+        <div style="display:flex;gap:10px;">
+          <div class="select-fake">请选择账期 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="select-fake">全部收益 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+        </div>
+      </div>
+      <table><thead><tr><th>账期</th><th>收益类型</th><th>专辑数量</th><th>累计收益</th><th>不可提现收益</th><th>已提现收益</th><th>待提现收益</th><th>操作</th></tr></thead></table>
+      <div class="empty-state" style="padding:40px 0;">
+        <svg class="empty-illustration" viewBox="0 0 120 90" fill="none"><ellipse cx="60" cy="80" rx="40" ry="6" fill="#eef2f2"/><path d="M60 20c-10 0-18 14-18 30s8 24 18 24 18-10 18-24-8-30-18-30Z" stroke="#c9d3d2" stroke-width="2"/><path d="M45 76c8-30 20-46 34-52" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>暂无数据</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">提现记录</div>
+      <div class="toolbar-row" style="margin-top:10px;">
+        <div class="select-fake">全部收益 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+        <div style="display:flex;gap:8px;">
+          <button class="chip-btn">近7天</button>
+          <button class="chip-btn active">近30天</button>
+        </div>
+      </div>
+      <table><thead><tr><th>提现时间</th><th>收益类型</th><th>提现金额</th><th>专辑数量</th><th>状态</th><th>结算单号</th><th>操作</th></tr></thead></table>
+    </div>
+  </div>
+
+  <!-- ---------- VERIFY ---------- -->
+  <div class="page" id="page-verify">
+    <div class="panel">
+      <div class="panel-title" style="margin-bottom:16px;">实名认证</div>
+      <div class="verify-card">
+        <div class="verify-ic">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        </div>
+        <div class="verify-body">
+          <div class="verify-tt">实名认证</div>
+          <div class="verify-sub">绑定实名材料，解锁专辑、收益等更多功能</div>
+        </div>
+        <div class="verify-status">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+          已认证
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- ACCOUNT SETTINGS ---------- -->
+  <div class="page" id="page-settings">
+    <div class="panel">
+      <div class="subtab-row">
+        <span class="subtab active" onclick="showSettingsTab('info')" id="stab-info">账号信息</span>
+        <span class="subtab" onclick="showSettingsTab('withdraw')" id="stab-withdraw">提现管理</span>
+      </div>
+
+      <div id="settings-info">
+        <div class="section-bar" style="border:none;padding:0;display:flex;align-items:center;"><span style="border-left:3px solid var(--primary);padding-left:8px;">个人资料</span><button class="change-btn editable" data-edit="profile" style="margin-left:auto;">修改资料</button></div>
+        <div class="info-row"><div class="info-label">头像</div><div class="info-value"><div class="avatar" id="settings-avatar" style="width:44px;height:44px;font-size:16px;">创</div></div></div>
+        <div class="info-row"><div class="info-label">昵称</div><div class="info-value" id="settings-nickname">创作者99</div></div>
+        <div class="info-row"><div class="info-label">简介</div><div class="info-value" id="settings-bio" style="color:var(--text-3);">未添加</div></div>
+        <div class="info-row"><div class="info-label">账号ID</div><div class="info-value" id="settings-id">0000000000</div></div>
+
+        <div class="section-bar" style="border:none;padding:0;display:flex;align-items:center;"><span style="border-left:3px solid var(--primary);padding-left:8px;">账号主体信息</span><button class="change-btn editable" data-edit="entity" style="margin-left:auto;">变更信息</button></div>
+        <div class="info-row"><div class="info-label">主体类型</div><div class="info-value">个人</div></div>
+        <div class="info-row"><div class="info-label">姓名</div><div class="info-value" id="settings-name">张**</div></div>
+        <div class="info-row"><div class="info-label">证件类型</div><div class="info-value">身份证</div></div>
+        <div class="info-row"><div class="info-label">证件号码</div><div class="info-value" id="settings-idnum">110***********123</div></div>
+
+        <div class="section-bar" style="border:none;padding:0;"><span style="border-left:3px solid var(--primary);padding-left:8px;">联系方式</span></div>
+        <div class="panel-sub" style="margin-bottom:6px;">此联系方式用于账号登录、账号验证等</div>
+        <div class="info-row"><div class="info-label">手机号</div><div class="info-value" id="settings-phone">138****0000</div></div>
+      </div>
+
+      <div id="settings-withdraw" style="display:none;">
+        <div class="panel-sub" style="margin-bottom:2px;">结算对象</div>
+        <div style="font-size:13.5px;margin-bottom:16px;">示例结算主体名称有限公司</div>
+        <div style="font-size:12.5px;color:var(--text-3);margin-bottom:16px;">请绑定提现方式，一个账号仅能绑定一种</div>
+        <div class="pay-methods">
+          <div class="pay-card">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+            <div class="pay-name">微信支付</div>
+            <button class="bind-btn">绑定</button>
+          </div>
+          <div class="pay-card">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b7680" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            <div class="pay-name">银行卡</div>
+            <button class="bind-btn">绑定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- MORE COOPERATION ---------- -->
+  <div class="page" id="page-more">
+    <div class="panel">
+      <div class="panel-title" style="margin-bottom:16px;">请选择你想要创作的类型</div>
+      <div class="cat-grid" id="cat-grid"></div>
+    </div>
+    <div class="testi-panel editable" data-edit="testimonial">
+      <div style="flex:1;">
+        <div class="testi-title">加入的伙伴这样说</div>
+        <div class="testi-text" id="testi-quote">把好作品给到好平台，是我们最期待的合作模式，创作平台就是我们期望的平台。</div>
+        <div class="testi-name" id="testi-name">王先生</div>
+        <div class="testi-role" id="testi-role">合作方 创始人</div>
+      </div>
+      <div class="testi-photo" id="testi-photo">王</div>
+      <span class="edit-pin" style="background:#fff;color:#171d1e;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== MODAL ===================== -->
+<div id="modal-overlay">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============ Storage-backed state ============ */
+const DEFAULT_STATE = {
+  brand:{name:'创作空间', initial:'创', logo:''},
+  banner:{title:'欢迎来到创作空间', desc:'管理你的内容、数据与收益'},
+  profile:{nickname:'创作者99', bio:'', accountId:'0000000000', avatar:''},
+  entity:{name:'张**', idNumber:'110***********123'},
+  contact:{phone:'138****0000'},
+  cases:Array.from({length:9},(_,i)=>({title:'占位案例标题 '+(i+1), img:''})),
+  categories:[
+    {name:'自媒体', tag:'点击开通', badge:false},
+    {name:'精品短剧', tag:'查看详情', badge:false},
+    {name:'互动视频', tag:'查看详情', badge:true},
+    {name:'纪录片', tag:'查看详情', badge:false},
+    {name:'综艺', tag:'查看详情', badge:false},
+    {name:'少儿', tag:'查看详情', badge:false},
+    {name:'竖屏短剧', tag:'去申请', badge:false},
+    {name:'分账剧', tag:'查看详情', badge:false},
+    {name:'电影', tag:'查看详情', badge:false},
+    {name:'创作空间', tag:'已开通', badge:false},
+    {name:'游戏', tag:'查看详情', badge:false},
+    {name:'知识付费', tag:'查看详情', badge:false},
+  ],
+  testimonial:{quote:'把好作品给到好平台，是我们最期待的合作模式，创作平台就是我们期望的平台。', name:'王先生', role:'合作方 创始人', photo:''}
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let editMode = false;
+
+async function loadState(){
+  try{
+    const res = await window.storage.get('app-state', false);
+    if(res && res.value){
+      const saved = JSON.parse(res.value);
+      state = Object.assign({}, DEFAULT_STATE, saved);
+    }
+  }catch(e){ /* no saved state yet */ }
+  renderAll();
+}
+async function saveState(){
+  try{ await window.storage.set('app-state', JSON.stringify(state), false); }
+  catch(e){ console.error('save failed', e); }
+}
+
+/* ============ Nav / routing ============ */
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const item = document.querySelector('.nav-item[data-page="'+id+'"]');
+  if(item) item.classList.add('active');
+}
+function toggleGroup(id){
+  document.getElementById(id).classList.toggle('open');
+}
+function showSettingsTab(tab){
+  document.getElementById('stab-info').classList.toggle('active', tab==='info');
+  document.getElementById('stab-withdraw').classList.toggle('active', tab==='withdraw');
+  document.getElementById('settings-info').style.display = tab==='info' ? 'block':'none';
+  document.getElementById('settings-withdraw').style.display = tab==='withdraw' ? 'block':'none';
+}
+
+/* ============ Edit mode ============ */
+function toggleEditMode(){
+  editMode = !editMode;
+  document.body.classList.toggle('edit-on', editMode);
+  document.getElementById('edit-toggle').classList.toggle('on', editMode);
+  document.getElementById('edit-toggle-label').textContent = editMode ? '编辑中' : '编辑模式';
+  showToast(editMode ? '编辑模式已开启，点击带虚线框内容的小铅笔图标进行修改' : '已退出编辑模式');
+}
+document.addEventListener('click', e=>{
+  const pin = e.target.closest('.edit-pin');
+  if(!pin) return;
+  const holder = pin.closest('.editable');
+  const type = holder.dataset.edit;
+  openEditor(type, holder);
+});
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ============ Modal editor ============ */
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('show'); }
+
+function openEditor(type, holder){
+  const box = document.getElementById('modal-box');
+  let html = '';
+  if(type==='brand'){
+    html = `<div class="modal-title">编辑品牌信息</div>
+      <input type="text" id="f-name" value="${esc(state.brand.name)}" placeholder="品牌名称">
+      <div class="img-drop" onclick="document.getElementById('f-logo').click()">点击上传 Logo 图片（可选，留空则显示文字标）</div>
+      <input type="file" id="f-logo" accept="image/*" style="display:none">
+      <img class="img-preview" id="f-logo-preview" src="${state.brand.logo||''}" style="${state.brand.logo?'display:block':''}">
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveBrand()">保存</button></div>`;
+  } else if(type==='banner'){
+    html = `<div class="modal-title">编辑首页横幅文字</div>
+      <input type="text" id="f-title" value="${esc(state.banner.title)}" placeholder="标题">
+      <textarea id="f-desc" rows="2" placeholder="副标题">${esc(state.banner.desc)}</textarea>
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveBanner()">保存</button></div>`;
+  } else if(type==='profile'){
+    html = `<div class="modal-title">编辑个人资料</div>
+      <div class="img-drop" onclick="document.getElementById('f-avatar').click()">点击上传头像图片</div>
+      <input type="file" id="f-avatar" accept="image/*" style="display:none">
+      <img class="img-preview" id="f-avatar-preview" src="${state.profile.avatar||''}" style="${state.profile.avatar?'display:block':''}">
+      <input type="text" id="f-nickname" value="${esc(state.profile.nickname)}" placeholder="昵称">
+      <textarea id="f-bio" rows="2" placeholder="简介">${esc(state.profile.bio)}</textarea>
+      <input type="text" id="f-accountid" value="${esc(state.profile.accountId)}" placeholder="账号ID">
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveProfile()">保存</button></div>`;
+  } else if(type==='entity'){
+    html = `<div class="modal-title">编辑账号主体信息</div>
+      <input type="text" id="f-ename" value="${esc(state.entity.name)}" placeholder="姓名（如 张**）">
+      <input type="text" id="f-eid" value="${esc(state.entity.idNumber)}" placeholder="证件号码（建议脱敏显示）">
+      <input type="text" id="f-phone" value="${esc(state.contact.phone)}" placeholder="手机号（建议脱敏显示）">
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveEntity()">保存</button></div>`;
+  } else if(type==='testimonial'){
+    html = `<div class="modal-title">编辑合作伙伴评价</div>
+      <div class="img-drop" onclick="document.getElementById('f-tphoto').click()">点击上传头像图片</div>
+      <input type="file" id="f-tphoto" accept="image/*" style="display:none">
+      <img class="img-preview" id="f-tphoto-preview" src="${state.testimonial.photo||''}" style="${state.testimonial.photo?'display:block':''}">
+      <textarea id="f-tquote" rows="3" placeholder="评价内容">${esc(state.testimonial.quote)}</textarea>
+      <input type="text" id="f-tname" value="${esc(state.testimonial.name)}" placeholder="姓名">
+      <input type="text" id="f-trole" value="${esc(state.testimonial.role)}" placeholder="职位 / 公司">
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveTestimonial()">保存</button></div>`;
+  } else if(type==='case'){
+    const i = holder.dataset.idx;
+    const c = state.cases[i];
+    html = `<div class="modal-title">编辑案例卡片</div>
+      <div class="img-drop" onclick="document.getElementById('f-cimg').click()">点击上传封面图片</div>
+      <input type="file" id="f-cimg" accept="image/*" style="display:none">
+      <img class="img-preview" id="f-cimg-preview" src="${c.img||''}" style="${c.img?'display:block':''}">
+      <input type="text" id="f-ctitle" value="${esc(c.title)}" placeholder="标题">
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveCase(${i})">保存</button></div>`;
+  } else if(type==='category'){
+    const i = holder.dataset.idx;
+    const c = state.categories[i];
+    html = `<div class="modal-title">编辑分类卡片</div>
+      <div class="img-drop" onclick="document.getElementById('f-catimg').click()">点击上传背景图片</div>
+      <input type="file" id="f-catimg" accept="image/*" style="display:none">
+      <img class="img-preview" id="f-catimg-preview" src="${c.img||''}" style="${c.img?'display:block':''}">
+      <input type="text" id="f-catname" value="${esc(c.name)}" placeholder="分类名称">
+      <input type="text" id="f-cattag" value="${esc(c.tag)}" placeholder="按钮文字，如 查看详情">
+      <div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn save" onclick="saveCategory(${i})">保存</button></div>`;
+  }
+  box.innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+  wireImageInputs();
+}
+
+function wireImageInputs(){
+  document.querySelectorAll('#modal-box input[type=file]').forEach(inp=>{
+    inp.addEventListener('change', function(){
+      const file = this.files[0];
+      if(!file) return;
+      resizeToDataURL(file, 480, 0.82).then(dataUrl=>{
+        const preview = document.getElementById(this.id+'-preview');
+        preview.src = dataUrl;
+        preview.style.display = 'block';
+        preview.dataset.newval = dataUrl;
+      });
+    });
+  });
+}
+function resizeToDataURL(file, maxW, quality){
+  return new Promise(resolve=>{
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = e=>{ img.src = e.target.result; };
+    img.onload = ()=>{
+      const scale = Math.min(1, maxW/img.width);
+      const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+      const canvas = document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function esc(s){ return (s||'').replace(/"/g,'&quot;'); }
+
+function saveBrand(){
+  state.brand.name = document.getElementById('f-name').value || state.brand.name;
+  state.brand.initial = state.brand.name.trim().charAt(0) || '创';
+  const prev = document.getElementById('f-logo-preview');
+  if(prev.dataset.newval) state.brand.logo = prev.dataset.newval;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+function saveBanner(){
+  state.banner.title = document.getElementById('f-title').value;
+  state.banner.desc = document.getElementById('f-desc').value;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+function saveProfile(){
+  state.profile.nickname = document.getElementById('f-nickname').value;
+  state.profile.bio = document.getElementById('f-bio').value;
+  state.profile.accountId = document.getElementById('f-accountid').value;
+  const prev = document.getElementById('f-avatar-preview');
+  if(prev.dataset.newval) state.profile.avatar = prev.dataset.newval;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+function saveEntity(){
+  state.entity.name = document.getElementById('f-ename').value;
+  state.entity.idNumber = document.getElementById('f-eid').value;
+  state.contact.phone = document.getElementById('f-phone').value;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+function saveTestimonial(){
+  state.testimonial.quote = document.getElementById('f-tquote').value;
+  state.testimonial.name = document.getElementById('f-tname').value;
+  state.testimonial.role = document.getElementById('f-trole').value;
+  const prev = document.getElementById('f-tphoto-preview');
+  if(prev.dataset.newval) state.testimonial.photo = prev.dataset.newval;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+function saveCase(i){
+  state.cases[i].title = document.getElementById('f-ctitle').value;
+  const prev = document.getElementById('f-cimg-preview');
+  if(prev.dataset.newval) state.cases[i].img = prev.dataset.newval;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+function saveCategory(i){
+  state.categories[i].name = document.getElementById('f-catname').value;
+  state.categories[i].tag = document.getElementById('f-cattag').value;
+  const prev = document.getElementById('f-catimg-preview');
+  if(prev.dataset.newval) state.categories[i].img = prev.dataset.newval;
+  saveState(); renderAll(); closeModal(); showToast('已保存');
+}
+
+/* ============ Render ============ */
+const GRADIENTS = [
+  'linear-gradient(135deg,#0f766e,#14b8a6)',
+  'linear-gradient(135deg,#0891b2,#22d3ee)',
+  'linear-gradient(135deg,#0d9488,#5eead4)',
+  'linear-gradient(135deg,#065f46,#10b981)',
+  'linear-gradient(135deg,#134e4a,#2dd4bf)',
+];
+
+function renderAll(){
+  // brand
+  document.getElementById('brand-name').textContent = state.brand.name;
+  document.title = state.brand.name + ' · 管理后台';
+  const mark = document.getElementById('brand-mark');
+  if(state.brand.logo){ mark.innerHTML = `<img src="${state.brand.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`; }
+  else { mark.textContent = state.brand.initial; }
+
+  // banner
+  document.getElementById('banner-title').textContent = state.banner.title;
+  document.getElementById('banner-desc').textContent = state.banner.desc;
+  const bAvatar = document.getElementById('banner-avatar');
+  bAvatar.innerHTML = (state.profile.avatar? `<img src="${state.profile.avatar}">` : state.brand.initial) + '<span class="edit-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>';
+
+  // header user chip
+  document.getElementById('user-nickname').textContent = state.profile.nickname;
+  const ua = document.getElementById('user-avatar');
+  ua.innerHTML = state.profile.avatar? `<img src="${state.profile.avatar}">` : state.profile.nickname.charAt(0);
+
+  // settings page
+  document.getElementById('settings-nickname').textContent = state.profile.nickname;
+  document.getElementById('settings-bio').textContent = state.profile.bio || '未添加';
+  document.getElementById('settings-bio').style.color = state.profile.bio ? 'var(--text)' : 'var(--text-3)';
+  document.getElementById('settings-id').textContent = state.profile.accountId;
+  document.getElementById('settings-name').textContent = state.entity.name;
+  document.getElementById('settings-idnum').textContent = state.entity.idNumber;
+  document.getElementById('settings-phone').textContent = state.contact.phone;
+  const sa = document.getElementById('settings-avatar');
+  sa.innerHTML = state.profile.avatar? `<img src="${state.profile.avatar}">` : state.profile.nickname.charAt(0);
+
+  // testimonial
+  document.getElementById('testi-quote').textContent = state.testimonial.quote;
+  document.getElementById('testi-name').textContent = state.testimonial.name;
+  document.getElementById('testi-role').textContent = state.testimonial.role;
+  const tp = document.getElementById('testi-photo');
+  tp.innerHTML = state.testimonial.photo? `<img src="${state.testimonial.photo}">` : state.testimonial.name.charAt(0);
+
+  // case grid
+  const cg = document.getElementById('case-grid');
+  cg.innerHTML = state.cases.map((c,i)=>`
+    <div class="case-card editable" data-edit="case" data-idx="${i}">
+      <div class="case-poster" style="${c.img? '' : 'background:'+GRADIENTS[i%GRADIENTS.length]+';'}">
+        ${c.img? `<img src="${c.img}">` : `<div style="position:relative;z-index:1;color:#fff;font-size:12px;padding:10px;font-weight:600;opacity:.85;">封面待上传</div>`}
+        <span class="edit-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+      </div>
+      <div class="case-title">${esc(c.title)}</div>
+    </div>`).join('');
+
+  // category grid
+  const catg = document.getElementById('cat-grid');
+  catg.innerHTML = state.categories.map((c,i)=>`
+    <div class="cat-card editable" data-edit="category" data-idx="${i}" style="${c.img? '' : 'background:'+GRADIENTS[i%GRADIENTS.length]+';'}">
+      ${c.img? `<img src="${c.img}">` : ''}
+      ${c.badge? '<span class="cat-badge">更新</span>' : ''}
+      <div class="cat-body"><span class="cat-name">${esc(c.name)}</span><span class="cat-tag">${esc(c.tag)}</span></div>
+      <span class="edit-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+    </div>`).join('');
+}
+
+loadState();
+</script>
+</body>
+</html>
